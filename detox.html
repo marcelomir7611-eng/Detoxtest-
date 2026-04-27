@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Detox">
+<title>Detox</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  :root{
+    --accent:#1D9E75;--accent-light:#E1F5EE;--accent-dark:#085041;
+    --danger:#E24B4A;--danger-light:#FCEBEB;
+    --warn:#BA7517;--warn-light:#FAEEDA;
+    --purple:#534AB7;--purple-light:#EEEDFE;
+    --bg:#ffffff;--bg2:#f5f5f3;--bg3:#eeede9;
+    --text:#1a1a18;--text2:#6b6b67;--text3:#9b9b96;
+    --border:rgba(0,0,0,0.1);--border2:rgba(0,0,0,0.18);
+    --radius:16px;--radius-sm:10px;
+  }
+  @media(prefers-color-scheme:dark){
+    :root{
+      --bg:#1a1a18;--bg2:#242422;--bg3:#2e2e2b;
+      --text:#f0efeb;--text2:#a0a09a;--text3:#6b6b67;
+      --border:rgba(255,255,255,0.1);--border2:rgba(255,255,255,0.18);
+    }
+  }
+  html,body{height:100%;overflow:hidden;background:var(--bg)}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:var(--text);display:flex;flex-direction:column;max-width:430px;margin:0 auto}
+
+  .top-bar{padding:52px 20px 8px;flex-shrink:0}
+  .top-date{font-size:12px;color:var(--text2);margin-bottom:2px}
+  .top-title{font-size:22px;font-weight:600;color:var(--text)}
+
+  .content{flex:1;overflow-y:auto;padding:0 16px 100px;-webkit-overflow-scrolling:touch}
+  .screen{display:none}.screen.active{display:block}
+
+  .bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:var(--bg);border-top:0.5px solid var(--border);padding:8px 0 24px;display:flex;z-index:100}
+  .nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;cursor:pointer;border:none;background:none;color:var(--text3);transition:color .15s}
+  .nav-item.active{color:var(--accent)}
+  .nav-icon{font-size:20px;line-height:1}
+  .nav-label{font-size:10px;font-weight:500}
+
+  .hero{background:var(--accent);border-radius:20px;padding:20px;margin:12px 0 16px;color:#fff;position:relative;overflow:hidden}
+  .hero::before{content:'';position:absolute;right:-20px;top:-20px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,0.08)}
+  .hero-date{font-size:12px;opacity:.75;margin-bottom:4px;position:relative}
+  .hero-streak{font-size:56px;font-weight:700;line-height:1;position:relative}
+  .hero-label{font-size:13px;opacity:.8;margin-top:4px;position:relative}
+  .hero-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;position:relative}
+  .hero-stat{background:rgba(255,255,255,0.15);border-radius:12px;padding:10px 12px}
+  .hero-stat-val{font-size:20px;font-weight:600;color:#fff}
+  .hero-stat-lbl{font-size:11px;opacity:.75;margin-top:1px;color:#fff}
+
+  .section-label{font-size:11px;font-weight:600;color:var(--text2);letter-spacing:.06em;text-transform:uppercase;margin:20px 0 10px}
+
+  .progress-row{display:flex;justify-content:space-between;font-size:12px;color:var(--text2);margin-bottom:6px}
+  .progress-wrap{height:6px;background:var(--bg2);border-radius:6px;overflow:hidden;margin-bottom:16px}
+  .progress-fill{height:6px;background:var(--accent);border-radius:6px;transition:width .4s}
+
+  .habit-card{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:8px;display:flex;align-items:center;gap:14px;cursor:pointer;transition:all .15s;-webkit-user-select:none;user-select:none}
+  .habit-card:active{transform:scale(.98)}
+  .habit-card.done{border-color:var(--accent);background:var(--accent-light)}
+  @media(prefers-color-scheme:dark){.habit-card.done{background:rgba(29,158,117,0.15)}}
+  .habit-icon{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:20px}
+  .hi-teal{background:#E1F5EE}.hi-red{background:#FCEBEB}.hi-purple{background:#EEEDFE}.hi-amber{background:#FAEEDA}
+  @media(prefers-color-scheme:dark){.hi-teal{background:rgba(29,158,117,0.2)}.hi-red{background:rgba(226,75,74,0.2)}.hi-purple{background:rgba(83,74,183,0.2)}.hi-amber{background:rgba(186,117,23,0.2)}}
+  .habit-body{flex:1;min-width:0}
+  .habit-title{font-size:14px;font-weight:500;color:var(--text)}
+  .habit-sub{font-size:12px;color:var(--text2);margin-top:2px}
+  .habit-card.done .habit-title{color:#085041}
+  .habit-card.done .habit-sub{color:#0F6E56}
+  @media(prefers-color-scheme:dark){.habit-card.done .habit-title{color:#9FE1CB}.habit-card.done .habit-sub{color:#5DCAA5}}
+  .habit-check{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--border2);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .2s}
+  .habit-card.done .habit-check{background:var(--accent);border-color:var(--accent)}
+  .checksvg{display:none;width:12px;height:12px}
+  .habit-card.done .checksvg{display:block}
+
+  .urge-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+  .urge-tile{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius);padding:16px 14px;cursor:pointer;transition:all .15s;text-align:left;-webkit-user-select:none;user-select:none}
+  .urge-tile:active{transform:scale(.97);border-color:var(--accent)}
+  .urge-tile-icon{font-size:24px;margin-bottom:8px;display:block}
+  .urge-tile-title{font-size:13px;font-weight:500;color:var(--text)}
+  .urge-tile-sub{font-size:11px;color:var(--text2);margin-top:3px}
+
+  .log-card{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius);padding:4px 16px;margin-bottom:8px}
+  .log-empty{font-size:13px;color:var(--text2);text-align:center;padding:24px 0}
+  .log-item{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:0.5px solid var(--border)}
+  .log-item:last-child{border-bottom:none}
+  .log-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:10px;flex-shrink:0}
+  .log-label{font-size:13px;color:var(--text);flex:1;display:flex;align-items:center}
+  .log-time{font-size:11px;color:var(--text3)}
+
+  .sched-card{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:8px}
+  .sched-row{display:flex;gap:12px;padding:12px 16px;border-bottom:0.5px solid var(--border);align-items:flex-start}
+  .sched-row:last-child{border-bottom:none}
+  .sched-time{font-size:11px;color:var(--text2);min-width:72px;font-weight:500;padding-top:2px}
+  .sched-dot{width:8px;height:8px;border-radius:50%;margin-top:4px;flex-shrink:0}
+  .sd-focus{background:var(--purple)}.sd-break{background:var(--accent)}.sd-off{background:#888780}.sd-lock{background:var(--danger)}
+  .sched-body{flex:1}
+  .sched-title{font-size:13px;font-weight:500;color:var(--text)}
+  .sched-sub{font-size:11px;color:var(--text2);margin-top:1px}
+  .sched-pill{display:inline-block;font-size:10px;padding:2px 8px;border-radius:20px;margin-top:4px;font-weight:500}
+  .sp-focus{background:var(--purple-light);color:var(--purple)}
+  .sp-break{background:var(--accent-light);color:var(--accent-dark)}
+  .sp-off{background:#F1EFE8;color:#5F5E5A}
+  .sp-lock{background:var(--danger-light);color:var(--danger)}
+  @media(prefers-color-scheme:dark){
+    .sp-focus{background:rgba(83,74,183,0.2);color:#AFA9EC}
+    .sp-break{background:rgba(29,158,117,0.2);color:#5DCAA5}
+    .sp-off{background:var(--bg3);color:var(--text2)}
+    .sp-lock{background:rgba(226,75,74,0.2);color:#F09595}
+  }
+
+  .rule-card{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:8px;display:flex;gap:14px;align-items:flex-start}
+  .rule-num{width:28px;height:28px;border-radius:8px;background:var(--bg2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--text2);flex-shrink:0}
+  .rule-text{font-size:13px;color:var(--text);line-height:1.6;padding-top:4px}
+
+  .why-card{background:var(--accent);border-radius:var(--radius);padding:16px;margin-top:8px;margin-bottom:8px}
+  .why-title{font-size:11px;font-weight:600;color:rgba(255,255,255,.7);margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em}
+  .why-body{font-size:13px;color:#fff;line-height:1.65;opacity:.92}
+
+  .streak-hero{text-align:center;padding:2rem 0 1rem}
+  .streak-big{font-size:80px;font-weight:700;color:var(--text);line-height:1}
+  .streak-sub{font-size:15px;color:var(--text2);margin-top:6px}
+  .dots-row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:16px 0}
+  .dot{width:12px;height:12px;border-radius:50%;transition:background .3s}
+  .dot.filled{background:var(--accent)}
+  .dot.empty{background:var(--bg2);border:0.5px solid var(--border)}
+
+  .tl-card{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:8px}
+  .tl-row{display:flex;gap:12px;padding:14px 16px;border-bottom:0.5px solid var(--border);align-items:flex-start}
+  .tl-row:last-child{border-bottom:none}
+  .tl-badge{min-width:58px;padding:3px 0;text-align:center;border-radius:20px;font-size:10px;font-weight:600;flex-shrink:0}
+  .tl-badge.past{background:var(--accent-light);color:var(--accent-dark)}
+  .tl-badge.now{background:var(--warn-light);color:var(--warn)}
+  .tl-badge.future{background:var(--bg2);color:var(--text2)}
+  @media(prefers-color-scheme:dark){
+    .tl-badge.past{background:rgba(29,158,117,0.2);color:#5DCAA5}
+    .tl-badge.now{background:rgba(186,117,23,0.2);color:#EF9F27}
+    .tl-badge.future{background:var(--bg3);color:var(--text3)}
+  }
+  .tl-title{font-size:13px;font-weight:500;color:var(--text)}
+  .tl-desc{font-size:12px;color:var(--text2);margin-top:2px;line-height:1.5}
+
+  .mark-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;margin-bottom:16px}
+  .mark-btn{padding:16px;border-radius:14px;border:none;font-size:14px;font-weight:600;cursor:pointer;transition:opacity .15s;-webkit-user-select:none;user-select:none}
+  .mark-btn:active{opacity:.8;transform:scale(.98)}
+  .mark-yes{background:var(--accent);color:#fff}
+  .mark-no{background:var(--danger-light);color:var(--danger)}
+  @media(prefers-color-scheme:dark){.mark-no{background:rgba(226,75,74,0.2);color:#F09595}}
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div class="top-date" id="top-date">Monday, April 27</div>
+  <div class="top-title" id="top-title">Today</div>
+</div>
+
+<div class="content">
+
+  <!-- TODAY -->
+  <div id="s-today" class="screen active">
+    <div class="hero">
+      <div class="hero-date" id="hero-date">Day streak</div>
+      <div class="hero-streak" id="hero-streak">0</div>
+      <div class="hero-label">days clean — keep going</div>
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <div class="hero-stat-val" id="h-done">0/6</div>
+          <div class="hero-stat-lbl">habits done</div>
+        </div>
+        <div class="hero-stat">
+          <div class="hero-stat-val" id="h-urges">0</div>
+          <div class="hero-stat-lbl">urges resisted</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="progress-row">
+      <span>Daily progress</span>
+      <span id="prog-pct">0%</span>
+    </div>
+    <div class="progress-wrap"><div class="progress-fill" id="prog-bar" style="width:0%"></div></div>
+
+    <div class="section-label">Habits</div>
+
+    <div class="habit-card" id="hc-h1" onclick="toggle('h1')">
+      <div class="habit-icon hi-teal">📵</div>
+      <div class="habit-body">
+        <div class="habit-title">No short-form content</div>
+        <div class="habit-sub">Zero TikTok, Reels, Shorts today</div>
+      </div>
+      <div class="habit-check"><svg class="checksvg" viewBox="0 0 12 12" fill="none"><path d="M1.5 6l3 3 6-6" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    </div>
+    <div class="habit-card" id="hc-h2" onclick="toggle('h2')">
+      <div class="habit-icon hi-red">🚭</div>
+      <div class="habit-body">
+        <div class="habit-title">No smoking</div>
+        <div class="habit-sub">Log the urge — don't act on it</div>
+      </div>
+      <div class="habit-check"><svg class="checksvg" viewBox="0 0 12 12" fill="none"><path d="M1.5 6l3 3 6-6" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    </div>
+    <div class="habit-card" id="hc-h3" onclick="toggle('h3')">
+      <div class="habit-icon hi-amber">📴</div>
+      <div class="habit-body">
+        <div class="habit-title">Phone in box by 10pm</div>
+        <div class="habit-sub">Physical distance kills the trigger</div>
+      </div>
+      <div class="habit-check"><svg class="checksvg" viewBox="0 0 12 12" fill="none"><path d="M1.5 6l3 3 6-6" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    </div>
+    <div class="habit-card" id="hc-h4" onclick="toggle('h4')">
+      <div class="habit-icon hi-purple">🧘</div>
+      <div class="habit-body">
+        <div class="habit-title">10 min boredom sit</div>
+        <div class="habit-sub">No phone, no screen — just sit with it</div>
+      </div>
+      <div class="habit-check"><svg class="checksvg" viewBox="0 0 12 12" fill="none"><path d="M1.5 6l3 3 6-6" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    </div>
+    <div class="habit-card" id="hc-h5" onclick="toggle('h5')">
+      <div class="habit-icon hi-teal">📅</div>
+      <div class="habit-body">
+        <div class="habit-title">Followed my schedule</div>
+        <div class="habit-sub">Stayed on blocks, no random breaks</div>
+      </div>
+      <div class="habit-check"><svg class="checksvg" viewBox="0 0 12 12" fill="none"><path d="M1.5 6l3 3 6-6" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    </div>
+    <div class="habit-card" id="hc-h6" onclick="toggle('h6')">
+      <div class="habit-icon hi-purple">⚡</div>
+      <div class="habit-body">
+        <div class="habit-title">Deep work block done</div>
+        <div class="habit-sub">At least 1 uninterrupted focus session</div>
+      </div>
+      <div class="habit-check"><svg class="checksvg" viewBox="0 0 12 12" fill="none"><path d="M1.5 6l3 3 6-6" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    </div>
+  </div>
+
+  <!-- SCHEDULE -->
+  <div id="s-schedule" class="screen">
+    <div class="section-label">Time blocks</div>
+    <div class="sched-card">
+      <div class="sched-row"><span class="sched-time">6:00–7:00</span><span class="sched-dot sd-break"></span><div class="sched-body"><div class="sched-title">Morning routine</div><div class="sched-sub">No phone for first hour</div><span class="sched-pill sp-break">protected</span></div></div>
+      <div class="sched-row"><span class="sched-time">7:00–9:30</span><span class="sched-dot sd-focus"></span><div class="sched-body"><div class="sched-title">Deep work #1</div><div class="sched-sub">Most important task. Phone face-down.</div><span class="sched-pill sp-focus">focus</span></div></div>
+      <div class="sched-row"><span class="sched-time">9:30–9:45</span><span class="sched-dot sd-break"></span><div class="sched-body"><div class="sched-title">Active break</div><div class="sched-sub">Walk, stretch, water — no scrolling</div><span class="sched-pill sp-break">offline</span></div></div>
+      <div class="sched-row"><span class="sched-time">9:45–12:00</span><span class="sched-dot sd-focus"></span><div class="sched-body"><div class="sched-title">Deep work #2</div><div class="sched-sub">LEAD coursework or ventures</div><span class="sched-pill sp-focus">focus</span></div></div>
+      <div class="sched-row"><span class="sched-time">12:00–13:00</span><span class="sched-dot sd-break"></span><div class="sched-body"><div class="sched-title">Lunch — offline</div><div class="sched-sub">Eat without a screen</div><span class="sched-pill sp-break">offline</span></div></div>
+      <div class="sched-row"><span class="sched-time">13:00–16:00</span><span class="sched-dot sd-focus"></span><div class="sched-body"><div class="sched-title">Work block #3</div><div class="sched-sub">Admin, emails — batched not scattered</div><span class="sched-pill sp-focus">focus</span></div></div>
+      <div class="sched-row"><span class="sched-time">16:00–18:00</span><span class="sched-dot sd-break"></span><div class="sched-body"><div class="sched-title">Physical activity</div><div class="sched-sub">Gym, run, or walk — natural dopamine</div><span class="sched-pill sp-break">body</span></div></div>
+      <div class="sched-row"><span class="sched-time">18:00–21:00</span><span class="sched-dot sd-off"></span><div class="sched-body"><div class="sched-title">Evening wind-down</div><div class="sched-sub">Read, cook, plan tomorrow</div><span class="sched-pill sp-off">low stim</span></div></div>
+      <div class="sched-row"><span class="sched-time">21:00–22:00</span><span class="sched-dot sd-lock"></span><div class="sched-body"><div class="sched-title">Phone lockdown</div><div class="sched-sub">Phone in box. Wind down. Sleep prep.</div><span class="sched-pill sp-lock">no phone</span></div></div>
+    </div>
+  </div>
+
+  <!-- URGES -->
+  <div id="s-urges" class="screen">
+    <div class="section-label">Log an urge now</div>
+    <div class="urge-grid">
+      <div class="urge-tile" onclick="logUrge('scroll','Scroll urge')"><span class="urge-tile-icon">📱</span><div class="urge-tile-title">Wanted to scroll</div><div class="urge-tile-sub">TikTok, Reels, Shorts</div></div>
+      <div class="urge-tile" onclick="logUrge('smoke','Smoke urge')"><span class="urge-tile-icon">🚬</span><div class="urge-tile-title">Wanted to smoke</div><div class="urge-tile-sub">Log it, don't do it</div></div>
+      <div class="urge-tile" onclick="logUrge('bored','Boredom spike')"><span class="urge-tile-icon">😶</span><div class="urge-tile-title">Boredom spike</div><div class="urge-tile-sub">Needed stimulation</div></div>
+      <div class="urge-tile" onclick="logUrge('avoid','Avoided a task')"><span class="urge-tile-icon">⏳</span><div class="urge-tile-title">Avoided a task</div><div class="urge-tile-sub">Opened phone instead</div></div>
+    </div>
+    <div class="section-label">Today's log</div>
+    <div class="log-card" id="urge-log"><div class="log-empty">No urges logged yet.</div></div>
+  </div>
+
+  <!-- RULES -->
+  <div id="s-rules" class="screen">
+    <div class="section-label">Non-negotiables</div>
+    <div class="rule-card"><div class="rule-num">1</div><div class="rule-text">No TikTok, Reels, YouTube Shorts — ever. Not "just one." Delete the apps if needed.</div></div>
+    <div class="rule-card"><div class="rule-num">2</div><div class="rule-text">No phone in bed. Charger goes across the room at 10pm. Every night.</div></div>
+    <div class="rule-card"><div class="rule-num">3</div><div class="rule-text">No phone in the first 60 minutes of the day. Start with your brain, not someone else's content.</div></div>
+    <div class="rule-card"><div class="rule-num">4</div><div class="rule-text">Feel bored? Sit with it for 2 minutes before reaching for anything. Boredom is the training.</div></div>
+    <div class="rule-card"><div class="rule-num">5</div><div class="rule-text">There is no "quick check." Every pick-up is a trap door. Treat it like one.</div></div>
+    <div class="rule-card"><div class="rule-num">6</div><div class="rule-text">Log urges, don't fight them in your head. Externalizing breaks the automatic loop.</div></div>
+    <div class="rule-card"><div class="rule-num">7</div><div class="rule-text">The schedule is not optional. You designed it sober — trust that version of you.</div></div>
+    <div class="rule-card"><div class="rule-num">8</div><div class="rule-text">For every cigarette skipped, write down why. The accumulation of reasons is what rewires the habit.</div></div>
+    <div class="why-card">
+      <div class="why-title">Why you're doing this</div>
+      <div class="why-body">Constant dopamine-seeking kills focus, ambition, and patience. It makes real rewards feel invisible because your baseline is wrecked. The work you're building toward requires a brain that can sit with hard things. This is the work before the work.</div>
+    </div>
+  </div>
+
+  <!-- STREAK -->
+  <div id="s-streak" class="screen">
+    <div class="streak-hero">
+      <div class="streak-big" id="streak-big">0</div>
+      <div class="streak-sub">days clean</div>
+    </div>
+    <div class="dots-row" id="streak-dots"></div>
+
+    <div class="section-label">What's happening in your brain</div>
+    <div class="tl-card">
+      <div class="tl-row"><span class="tl-badge future" id="tl1">Day 1–3</span><div><div class="tl-title">Restlessness peaks</div><div class="tl-desc">Your brain notices the dopamine is gone. Irritability and inability to focus are normal — this is withdrawal.</div></div></div>
+      <div class="tl-row"><span class="tl-badge future" id="tl2">Day 4–7</span><div><div class="tl-title">Baseline starts resetting</div><div class="tl-desc">Boredom tolerance increases. Tasks that felt impossible start feeling neutral. This is the window.</div></div></div>
+      <div class="tl-row"><span class="tl-badge future" id="tl3">Day 8–14</span><div><div class="tl-title">Motivation returns</div><div class="tl-desc">Real-world rewards feel satisfying again. Deep work gets easier. Cravings drop significantly.</div></div></div>
+      <div class="tl-row"><span class="tl-badge future" id="tl4">Day 14+</span><div><div class="tl-title">New baseline</div><div class="tl-desc">Dopamine sensitivity rebuilt. The old content feels hollow now. This is the reward for surviving the first two weeks.</div></div></div>
+    </div>
+
+    <div class="mark-row">
+      <button class="mark-btn mark-yes" onclick="markDay(true)">Day complete ✓</button>
+      <button class="mark-btn mark-no" onclick="markDay(false)">Reset streak</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <button class="nav-item active" id="nav-today" onclick="nav('today','Today',this)">
+    <span class="nav-icon">☀️</span>
+    <span class="nav-label">Today</span>
+  </button>
+  <button class="nav-item" id="nav-schedule" onclick="nav('schedule','Schedule',this)">
+    <span class="nav-icon">📋</span>
+    <span class="nav-label">Schedule</span>
+  </button>
+  <button class="nav-item" id="nav-urges" onclick="nav('urges','Urge log',this)">
+    <span class="nav-icon">🔥</span>
+    <span class="nav-label">Urges</span>
+  </button>
+  <button class="nav-item" id="nav-rules" onclick="nav('rules','Rules',this)">
+    <span class="nav-icon">📌</span>
+    <span class="nav-label">Rules</span>
+  </button>
+  <button class="nav-item" id="nav-streak" onclick="nav('streak','Streak',this)">
+    <span class="nav-icon">🏆</span>
+    <span class="nav-label">Streak</span>
+  </button>
+</div>
+
+<script>
+const SK='dtx_v3';
+let S=JSON.parse(localStorage.getItem(SK)||'null')||{streak:0,habits:{},urges:[],urgeCount:0};
+function save(){localStorage.setItem(SK,JSON.stringify(S))}
+
+const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+function setDate(){
+  const d=new Date();
+  document.getElementById('top-date').textContent=days[d.getDay()]+', '+months[d.getMonth()]+' '+d.getDate();
+}
+setDate();
+
+function nav(id,title,btn){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
+  document.getElementById('s-'+id).classList.add('active');
+  btn.classList.add('active');
+  document.getElementById('top-title').textContent=title;
+  render();
+}
+
+function toggle(id){
+  S.habits[id]=!S.habits[id];
+  save();renderHabits();renderHero();
+}
+
+function logUrge(type,label){
+  const now=new Date();
+  S.urges.unshift({type,label,time:now.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})});
+  S.urgeCount=(S.urgeCount||0)+1;
+  save();renderUrgeLog();renderHero();
+}
+
+function markDay(ok){
+  if(ok){S.streak=(S.streak||0)+1;}else{S.streak=0;}
+  save();renderStreak();
+}
+
+function renderHabits(){
+  ['h1','h2','h3','h4','h5','h6'].forEach(id=>{
+    const c=document.getElementById('hc-'+id);
+    if(c){S.habits[id]?c.classList.add('done'):c.classList.remove('done');}
+  });
+}
+
+function renderHero(){
+  const done=Object.values(S.habits).filter(Boolean).length;
+  const pct=Math.round(done/6*100);
+  document.getElementById('hero-streak').textContent=S.streak||0;
+  document.getElementById('h-done').textContent=done+'/6';
+  document.getElementById('h-urges').textContent=S.urgeCount||0;
+  const pb=document.getElementById('prog-bar');
+  const pp=document.getElementById('prog-pct');
+  if(pb)pb.style.width=pct+'%';
+  if(pp)pp.textContent=pct+'%';
+}
+
+function renderUrgeLog(){
+  const el=document.getElementById('urge-log');
+  if(!el)return;
+  if(!S.urges.length){el.innerHTML='<div class="log-empty">No urges logged yet.</div>';return;}
+  el.innerHTML=S.urges.slice(0,15).map(u=>`<div class="log-item"><div class="log-label"><div class="log-dot"></div>${u.label}</div><div class="log-time">${u.time}</div></div>`).join('');
+}
+
+function renderStreak(){
+  const s=S.streak||0;
+  const el=document.getElementById('streak-big');
+  if(el)el.textContent=s;
+  const dots=document.getElementById('streak-dots');
+  if(dots){
+    const show=Math.max(14,Math.min(s,30));
+    dots.innerHTML=Array.from({length:show},(_,i)=>`<div class="dot ${i<s?'filled':'empty'}"></div>`).join('');
+  }
+  [
+    {id:'tl1',min:1,max:3},
+    {id:'tl2',min:4,max:7},
+    {id:'tl3',min:8,max:14},
+    {id:'tl4',min:14,max:999}
+  ].forEach(t=>{
+    const el=document.getElementById(t.id);
+    if(!el)return;
+    el.className='tl-badge';
+    if(s>=t.min&&s<=t.max)el.classList.add('now');
+    else if(s>t.max)el.classList.add('past');
+    else el.classList.add('future');
+  });
+}
+
+function render(){renderHabits();renderHero();renderUrgeLog();renderStreak();}
+render();
+</script>
+</body>
+</html>
